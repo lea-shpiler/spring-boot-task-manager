@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>מנהל המשימות שלי</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 50px; }
+        .card { background: white; width: 400px; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        
+        /* כפתור פתיחת טופס */
+        .btn-open { background: #6c5ce7; color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 16px; transition: 0.3s; margin-bottom: 15px; }
+        .btn-open:hover { background: #a29bfe; }
+
+        /* טופס הוספה - מוסתר כברירת מחדל */
+        #addForm { display: none; background: #f9f9f9; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #ddd; }
+        input { width: 92%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        .btn-save { background: #00b894; color: white; border: none; width: 100%; padding: 10px; border-radius: 5px; cursor: pointer; }
+
+        /* רשימת משימות */
+        .task-item { background: #fff; border: 1px solid #eee; padding: 12px; margin-bottom: 10px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .task-item:hover { transform: scale(1.02); }
+        .task-info { display: flex; flex-direction: column; }
+        .task-name { font-weight: bold; color: #2d3436; }
+        .task-desc { font-size: 0.9em; color: #636e72; }
+        .completed .task-name { text-decoration: line-through; color: #b2bec3; }
+        
+        .actions button { border: none; padding: 8px; margin-right: 5px; border-radius: 5px; cursor: pointer; }
+        .btn-done { background: #55efc4; color: white; }
+        .btn-del { background: #ff7675; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>המשימות שלי ✨</h2>
+    
+    <button class="btn-open" onclick="toggleForm()">➕ משימה חדשה</button>
+
+    <div id="addForm">
+        <input type="text" id="taskName" placeholder="מה המשימה?">
+        <input type="text" id="taskDesc" placeholder="פירוט קצר...">
+        <button class="btn-save" onclick="addTask()">שמור משימה</button>
+    </div>
+
+    <div id="taskList"></div>
+</div>
+
+<script>
+    const API_URL = '/api/tasks';
+
+    function toggleForm() {
+        const form = document.getElementById('addForm');
+        form.style.display = form.style.display === 'block' ? 'none' : 'block';
+    }
+
+    async function loadTasks() {
+        const response = await fetch(API_URL);
+        const tasks = await response.json();
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        tasks.forEach(task => {
+            const div = document.createElement('div');
+            div.className = `task-item ${task.completed ? 'completed' : ''}`;
+            div.innerHTML = `
+                <div class="task-info">
+                    <span class="task-name">${task.name}</span>
+                    <span class="task-desc">${task.description}</span>
+                </div>
+                <div class="actions">
+                    ${!task.completed ? `<button class="btn-done" onclick="completeTask(${task.id})">✔</button>` : ''}
+                    <button class="btn-del" onclick="deleteTask(${task.id})">🗑</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    async function addTask() {
+        const name = document.getElementById('taskName').value;
+        const desc = document.getElementById('taskDesc').value;
+
+        if (!name) return alert("נא להזין שם משימה");
+
+        await fetch(`${API_URL}?name=${encodeURIComponent(name)}&description=${encodeURIComponent(desc)}`, { method: 'POST' });
+
+        // ניקוי והסתרה
+        document.getElementById('taskName').value = '';
+        document.getElementById('taskDesc').value = '';
+        toggleForm(); 
+        
+        loadTasks();
+    }
+
+    async function completeTask(id) {
+        await fetch(`${API_URL}/${id}/complete`, { method: 'PUT' });
+        loadTasks();
+    }
+
+    async function deleteTask(id) {
+        await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+        loadTasks();
+    }
+
+    loadTasks();
+</script>
+
+</body>
+</html>
